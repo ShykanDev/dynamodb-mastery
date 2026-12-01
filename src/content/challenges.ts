@@ -146,10 +146,18 @@ return res.Items;`,
     tableName: 'Posts',
     assert: (result: unknown) => {
       if (!Array.isArray(result)) return { pass: false, message: 'Debes devolver el array de Items.' }
+      const items = result as Record<string, unknown>[]
+      if (items.length === 0) return { pass: false, message: 'No se encontraron posts. Revisa el PK compuesto "AUTHOR#alice#STATUS#published".' }
+      if (items.length > 20) return { pass: false, message: 'Devuelve máximo 20 items (usa Limit: 20).' }
+      const allAlice = items.every((it) => it.author === 'alice')
+      const allPublished = items.every((it) => it.status === 'published')
+      if (!allAlice || !allPublished) return { pass: false, message: 'Algún item no es de alice o no está published. Revisa la PK compuesta.' }
+      const dates = items.map((it) => String(it.date))
+      const sortedDesc = dates.every((d, i) => i === 0 || dates[i - 1] >= d)
+      if (!sortedDesc) return { pass: false, message: 'Los posts no están en orden DESC. Usa ScanIndexForward: false.' }
       return {
         pass: true,
-        message:
-          'Conceptualmente correcto: combinas author+status en la PK y ordenas por SK. Esta es la esencia de migrar queries multi-campo de Firestore a DynamoDB.',
+        message: `¡Correcto! ${items.length} posts de alice (published), más recientes primero. Migraste el query multi-campo combinando author+status en la PK.`,
       }
     },
   },

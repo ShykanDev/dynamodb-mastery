@@ -13,7 +13,11 @@ export const useSimulatorStore = defineStore('simulator', () => {
     if (running.value) return
     running.value = true
     try {
-      const result = await runCode({ code: code.value, env: env.value, mode: 'mock' })
+      const result = await runCode({
+        code: code.value,
+        env: { ...env.value },
+        mode: 'mock',
+      })
       lastResult.value = result
       history.value = [result, ...history.value].slice(0, 20)
     } finally {

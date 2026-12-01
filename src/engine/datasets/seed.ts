@@ -147,6 +147,33 @@ export function ordersTable(): SeedTable {
           createdAt: { S: ts },
         })
       }
+      const historyPk = 'ORDER#000001'
+      items.unshift(
+        {
+          PK: { S: historyPk },
+          SK: { S: 'STATUS#pending#2024-03-01T09:00:00.000Z' },
+          orderId: { S: 'ORD-000001' },
+          status: { S: 'pending' },
+          total: { N: '249.99' },
+          createdAt: { S: '2024-03-01T09:00:00.000Z' },
+        },
+        {
+          PK: { S: historyPk },
+          SK: { S: 'STATUS#pending#2024-03-02T14:30:00.000Z' },
+          orderId: { S: 'ORD-000001' },
+          status: { S: 'pending' },
+          total: { N: '249.99' },
+          createdAt: { S: '2024-03-02T14:30:00.000Z' },
+        },
+        {
+          PK: { S: historyPk },
+          SK: { S: 'STATUS#pending#2024-03-05T18:15:00.000Z' },
+          orderId: { S: 'ORD-000001' },
+          status: { S: 'pending' },
+          total: { N: '249.99' },
+          createdAt: { S: '2024-03-05T18:15:00.000Z' },
+        },
+      )
       return items
     },
   }
@@ -193,6 +220,50 @@ export function productsTable(): SeedTable {
   }
 }
 
+export function postsTable(): SeedTable {
+  return {
+    def: {
+      TableName: 'Posts',
+      BillingMode: 'PAY_PER_REQUEST',
+      KeySchema: [
+        { AttributeName: 'PK', KeyType: 'HASH' },
+        { AttributeName: 'SK', KeyType: 'RANGE' },
+      ],
+      AttributeDefinitions: [
+        { AttributeName: 'PK', AttributeType: 'S' },
+        { AttributeName: 'SK', AttributeType: 'S' },
+      ],
+      TableStatus: 'ACTIVE',
+    },
+    generate() {
+      const rand = mulberry32(555)
+      const authors = ['alice', 'bob', 'carlos', 'diana']
+      const statuses = ['published', 'draft', 'archived']
+      const items: Item[] = []
+      let n = 0
+      for (const author of authors) {
+        for (const status of statuses) {
+          const count = author === 'alice' && status === 'published' ? 30 : 6
+          for (let i = 0; i < count; i++) {
+            const ts = new Date(Date.UTC(2024, 0, 1) + n * 3_600_000).toISOString()
+            items.push({
+              PK: { S: `AUTHOR#${author}#STATUS#${status}` },
+              SK: { S: `POST#${ts}` },
+              author: { S: author },
+              status: { S: status },
+              title: { S: `Post ${n} de ${author}` },
+              date: { S: ts },
+              likes: { N: String(Math.floor(rand() * 500)) },
+            })
+            n++
+          }
+        }
+      }
+      return items
+    },
+  }
+}
+
 export function allSeedTables(): SeedTable[] {
-  return [iphoneStoreTable(), usersTable(), ordersTable(), productsTable()]
+  return [iphoneStoreTable(), usersTable(), ordersTable(), productsTable(), postsTable()]
 }

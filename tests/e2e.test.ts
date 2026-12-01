@@ -16,8 +16,9 @@ test('seeded datasets load with realistic volume', () => {
   const store = seededStore()
   expect(store.getTable('iPhone-Store').items.length).toBe(2000)
   expect(store.getTable('Users').items.length).toBe(5000)
-  expect(store.getTable('Orders').items.length).toBe(10000)
+  expect(store.getTable('Orders').items.length).toBe(10003)
   expect(store.getTable('Products').items.length).toBe(1000)
+  expect(store.getTable('Posts').items.length).toBe(96)
 })
 
 test('shim end-to-end: query seeded iPhone-Store', async () => {
@@ -70,6 +71,44 @@ test('shim end-to-end: put with new Date() fails, ISO succeeds', async () => {
   ).rejects.toThrow(/Unsupported type/)
   const ok = await client.send(new PutCommand({ TableName: 'Users', Item: { email: 'x@y.com', when: new Date().toISOString() } }))
   expect(ok).toBeDefined()
+})
+
+test('challenge c2: query pending orders for ORDER#000001 returns pending items', async () => {
+  const store = seededStore()
+  const client = MockDocumentClient.from(store)
+  const res = await client.send(
+    new QueryCommand({
+      TableName: 'Orders',
+      KeyConditionExpression: 'PK = :pk AND SK BETWEEN :start AND :end',
+      ExpressionAttributeValues: {
+        ':pk': 'ORDER#000001',
+        ':start': 'STATUS#pending#',
+        ':end': 'STATUS#pending#9999',
+      },
+    }),
+  )
+  const items = res.Items as Record<string, unknown>[]
+  expect(items.length).toBe(3)
+  expect(items.every((i) => i.status === 'pending')).toBe(true)
+})
+
+test('challenge c4: composite PK query returns alice published posts DESC', async () => {
+  const store = seededStore()
+  const client = MockDocumentClient.from(store)
+  const res = await client.send(
+    new QueryCommand({
+      TableName: 'Posts',
+      KeyConditionExpression: 'PK = :pk',
+      ExpressionAttributeValues: { ':pk': 'AUTHOR#alice#STATUS#published' },
+      ScanIndexForward: false,
+      Limit: 20,
+    }),
+  )
+  const items = res.Items as Record<string, unknown>[]
+  expect(items.length).toBe(20)
+  expect(items.every((i) => i.author === 'alice' && i.status === 'published')).toBe(true)
+  const dates = items.map((i) => String(i.date))
+  expect(dates.every((d, i) => i === 0 || dates[i - 1] >= d)).toBe(true)
 })
 
 test('shim end-to-end: scan reports ScannedCount vs Count with filter', async () => {
