@@ -1,0 +1,198 @@
+import type { Item, TableDef } from '../types'
+
+export interface SeedTable {
+  def: TableDef
+  generate: () => Item[]
+}
+
+function mulberry32(seed: number) {
+  return function () {
+    seed |= 0
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+const iphoneModels = [
+  'iPhone-15-Pro',
+  'iPhone-15',
+  'iPhone-14-Pro',
+  'iPhone-14',
+  'iPhone-13',
+  'iPhone-SE',
+  'iPhone-12',
+]
+const colors = ['Titanium Blue', 'Natural Titanium', 'Black', 'White', 'Product Red']
+const storages = [128, 256, 512, 1024]
+
+export function iphoneStoreTable(): SeedTable {
+  return {
+    def: {
+      TableName: 'iPhone-Store',
+      BillingMode: 'PAY_PER_REQUEST',
+      KeySchema: [
+        { AttributeName: 'PK', KeyType: 'HASH' },
+        { AttributeName: 'SK', KeyType: 'RANGE' },
+      ],
+      AttributeDefinitions: [
+        { AttributeName: 'PK', AttributeType: 'S' },
+        { AttributeName: 'SK', AttributeType: 'S' },
+        { AttributeName: 'category', AttributeType: 'S' },
+        { AttributeName: 'price', AttributeType: 'N' },
+      ],
+      GlobalSecondaryIndexes: [
+        {
+          IndexName: 'GSI-Category',
+          KeySchema: [
+            { AttributeName: 'category', KeyType: 'HASH' },
+            { AttributeName: 'price', KeyType: 'RANGE' },
+          ],
+          Projection: { ProjectionType: 'ALL' },
+        },
+      ],
+      TableStatus: 'ACTIVE',
+    },
+    generate() {
+      const rand = mulberry32(42)
+      const items: Item[] = []
+      for (let i = 0; i < 2000; i++) {
+        const model = iphoneModels[Math.floor(rand() * iphoneModels.length)]
+        const storage = storages[Math.floor(rand() * storages.length)]
+        const price = Math.round((699 + rand() * 900 + storage * 0.25) * 100) / 100
+        const stock = Math.floor(rand() * 500)
+        items.push({
+          PK: { S: `MODEL#${model}` },
+          SK: { S: `SKU#${String(i).padStart(5, '0')}` },
+          category: { S: 'phones' },
+          model: { S: model },
+          color: { S: colors[Math.floor(rand() * colors.length)] },
+          storage: { N: String(storage) },
+          price: { N: String(price) },
+          stock: { N: String(stock) },
+          sku: { S: `SKU-${String(i).padStart(5, '0')}` },
+        })
+      }
+      return items
+    },
+  }
+}
+
+export function usersTable(): SeedTable {
+  return {
+    def: {
+      TableName: 'Users',
+      BillingMode: 'PROVISIONED',
+      ProvisionedThroughput: { ReadCapacityUnits: 25, WriteCapacityUnits: 25 },
+      KeySchema: [{ AttributeName: 'email', KeyType: 'HASH' }],
+      AttributeDefinitions: [{ AttributeName: 'email', AttributeType: 'S' }],
+      TableStatus: 'ACTIVE',
+    },
+    generate() {
+      const rand = mulberry32(7)
+      const first = ['john', 'jane', 'alice', 'bob', 'carlos', 'maria', 'diego', 'lucia', 'sam', 'nina']
+      const last = ['smith', 'doe', 'garcia', 'lee', 'martinez', 'lopez', 'kim', 'chen', 'patel', 'silva']
+      const items: Item[] = [
+        {
+          email: { S: 'john@example.com' },
+          name: { S: 'John Smith' },
+          createdAt: { S: '2023-01-15T10:00:00.000Z' },
+          active: { BOOL: true },
+        },
+      ]
+      for (let i = 1; i < 5000; i++) {
+        const f = first[Math.floor(rand() * first.length)]
+        const l = last[Math.floor(rand() * last.length)]
+        items.push({
+          email: { S: `${f}.${l}${i}@example.com` },
+          name: { S: `${f[0].toUpperCase()}${f.slice(1)} ${l[0].toUpperCase()}${l.slice(1)}` },
+          createdAt: { S: new Date(Date.UTC(2023, 0, 1) + i * 3600_000).toISOString() },
+          active: { BOOL: rand() > 0.15 },
+        })
+      }
+      return items
+    },
+  }
+}
+
+export function ordersTable(): SeedTable {
+  return {
+    def: {
+      TableName: 'Orders',
+      BillingMode: 'PAY_PER_REQUEST',
+      KeySchema: [
+        { AttributeName: 'PK', KeyType: 'HASH' },
+        { AttributeName: 'SK', KeyType: 'RANGE' },
+      ],
+      AttributeDefinitions: [
+        { AttributeName: 'PK', AttributeType: 'S' },
+        { AttributeName: 'SK', AttributeType: 'S' },
+      ],
+      TableStatus: 'ACTIVE',
+    },
+    generate() {
+      const rand = mulberry32(99)
+      const statuses = ['pending', 'shipped', 'delivered', 'cancelled']
+      const items: Item[] = []
+      for (let i = 0; i < 10000; i++) {
+        const status = statuses[Math.floor(rand() * statuses.length)]
+        const ts = new Date(Date.UTC(2024, 0, 1) + i * 60_000).toISOString()
+        items.push({
+          PK: { S: `ORDER#${String(i).padStart(6, '0')}` },
+          SK: { S: `STATUS#${status}#${ts}` },
+          orderId: { S: `ORD-${String(i).padStart(6, '0')}` },
+          status: { S: status },
+          total: { N: String(Math.round(rand() * 50000) / 100) },
+          createdAt: { S: ts },
+        })
+      }
+      return items
+    },
+  }
+}
+
+export function productsTable(): SeedTable {
+  return {
+    def: {
+      TableName: 'Products',
+      BillingMode: 'PAY_PER_REQUEST',
+      KeySchema: [{ AttributeName: 'productId', KeyType: 'HASH' }],
+      AttributeDefinitions: [
+        { AttributeName: 'productId', AttributeType: 'S' },
+        { AttributeName: 'category', AttributeType: 'S' },
+        { AttributeName: 'price', AttributeType: 'N' },
+      ],
+      GlobalSecondaryIndexes: [
+        {
+          IndexName: 'GSI-Category',
+          KeySchema: [
+            { AttributeName: 'category', KeyType: 'HASH' },
+            { AttributeName: 'price', KeyType: 'RANGE' },
+          ],
+          Projection: { ProjectionType: 'ALL' },
+        },
+      ],
+      TableStatus: 'ACTIVE',
+    },
+    generate() {
+      const rand = mulberry32(1234)
+      const categories = ['phones', 'laptops', 'tablets', 'accessories', 'audio']
+      const items: Item[] = []
+      for (let i = 0; i < 1000; i++) {
+        items.push({
+          productId: { S: `PROD-${String(i).padStart(5, '0')}` },
+          name: { S: `Product ${i}` },
+          category: { S: categories[Math.floor(rand() * categories.length)] },
+          price: { N: String(Math.round(rand() * 200000) / 100) },
+          rating: { N: String(Math.round(rand() * 50) / 10) },
+        })
+      }
+      return items
+    },
+  }
+}
+
+export function allSeedTables(): SeedTable[] {
+  return [iphoneStoreTable(), usersTable(), ordersTable(), productsTable()]
+}
