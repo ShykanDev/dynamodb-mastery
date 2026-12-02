@@ -406,7 +406,7 @@ import { DynamoDBDocumentClient, ScanCommand, QueryCommand } from '@aws-sdk/lib-
 
 const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
-const scanRes = await client.send(new ScanCommand({
+/*const scanRes = await client.send(new ScanCommand({
   TableName: TABLE_NAME,
   Limit: 100,
   FilterExpression: '#c = :c',
@@ -426,7 +426,7 @@ const queryRes = await client.send(new QueryCommand({
 console.log('QUERY -> leídos:', queryRes.ScannedCount, 'devueltos:', queryRes.Count);
 console.log('QUERY RCU:', queryRes.ConsumedCapacity?.CapacityUnits);
 
-return { scanRCU: scanRes.ConsumedCapacity?.CapacityUnits, queryRCU: queryRes.ConsumedCapacity?.CapacityUnits };`,
+return { scanRCU: scanRes.ConsumedCapacity?.CapacityUnits, queryRCU: queryRes.ConsumedCapacity?.CapacityUnits };*/`,
   },
   pitfalls: [
     {
