@@ -338,10 +338,10 @@ export const module3: LearningModule = {
   "ItemCount": 38,
   "GlobalSecondaryIndexes": [
     {
-      "IndexName": "GSI-Categoria",
+      "IndexName": "GSI-Category",
       "KeySchema": [
-        { "AttributeName": "categoria", "KeyType": "HASH" },
-        { "AttributeName": "precio", "KeyType": "RANGE" }
+        { "AttributeName": "category", "KeyType": "HASH" },
+        { "AttributeName": "price", "KeyType": "RANGE" }
       ],
       "Projection": { "ProjectionType": "ALL" }
     }
@@ -350,35 +350,35 @@ export const module3: LearningModule = {
     {
       "PK": "MED#Paracetamol 500mg",
       "SK": "LOTE#L001#2024-01-15",
-      "categoria": "analgesico",
-      "precio": 25.5,
-      "nombre": "Paracetamol 500mg",
-      "lote": "L001",
-      "cantidad": 320,
-      "caducidad": "2024-01-15",
-      "receta": false
+      "category": "analgesico",
+      "price": 25.5,
+      "name": "Paracetamol 500mg",
+      "batch": "L001",
+      "stock": 320,
+      "expiry": "2024-01-15",
+      "prescription": false
     },
     {
       "PK": "MED#Paracetamol 500mg",
       "SK": "LOTE#L002#2024-04-20",
-      "categoria": "analgesico",
-      "precio": 25.5,
-      "nombre": "Paracetamol 500mg",
-      "lote": "L002",
-      "cantidad": 180,
-      "caducidad": "2024-04-20",
-      "receta": false
+      "category": "analgesico",
+      "price": 25.5,
+      "name": "Paracetamol 500mg",
+      "batch": "L002",
+      "stock": 180,
+      "expiry": "2024-04-20",
+      "prescription": false
     },
     {
       "PK": "MED#Amoxicilina 500mg",
       "SK": "LOTE#L001#2024-02-10",
-      "categoria": "antibiotico",
-      "precio": 78.9,
-      "nombre": "Amoxicilina 500mg",
-      "lote": "L001",
-      "cantidad": 95,
-      "caducidad": "2024-02-10",
-      "receta": true
+      "category": "antibiotico",
+      "price": 78.9,
+      "name": "Amoxicilina 500mg",
+      "batch": "L001",
+      "stock": 95,
+      "expiry": "2024-02-10",
+      "prescription": true
     }
   ]
 }`,
@@ -410,7 +410,7 @@ const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
   TableName: TABLE_NAME,
   Limit: 100,
   FilterExpression: '#c = :c',
-  ExpressionAttributeNames: { '#c': 'categoria' },
+  ExpressionAttributeNames: { '#c': 'category' },
   ExpressionAttributeValues: { ':c': 'analgesico' },
   ReturnConsumedCapacity: 'TOTAL'
 }));

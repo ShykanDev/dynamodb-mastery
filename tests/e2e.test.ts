@@ -34,25 +34,25 @@ test('farmacia: query batches of a medicine ordered by SK', async () => {
   )
   const items = res.Items as Record<string, unknown>[]
   expect(items.length).toBeGreaterThanOrEqual(2)
-  expect(items.every((i) => i.nombre === 'Paracetamol 500mg')).toBe(true)
+  expect(items.every((i) => i.name === 'Paracetamol 500mg')).toBe(true)
   const sks = items.map((i) => String(i.SK))
   expect(sks.every((s) => s.startsWith('LOTE#'))).toBe(true)
 })
 
-test('farmacia: GSI by categoria works', async () => {
+test('farmacia: GSI by category works', async () => {
   const store = seededStore()
   const client = MockDocumentClient.from(store)
   const res = await client.send(
     new QueryCommand({
       TableName: 'Farmacia',
-      IndexName: 'GSI-Categoria',
-      KeyConditionExpression: 'categoria = :c',
+      IndexName: 'GSI-Category',
+      KeyConditionExpression: 'category = :c',
       ExpressionAttributeValues: { ':c': 'analgesico' },
     }),
   )
   const items = res.Items as Record<string, unknown>[]
   expect(items.length).toBeGreaterThan(0)
-  expect(items.every((i) => i.categoria === 'analgesico')).toBe(true)
+  expect(items.every((i) => i.category === 'analgesico')).toBe(true)
 })
 
 test('shim end-to-end: query seeded iPhone-Store', async () => {

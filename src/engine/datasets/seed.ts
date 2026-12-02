@@ -276,15 +276,15 @@ export function farmaciaTable(): SeedTable {
       AttributeDefinitions: [
         { AttributeName: 'PK', AttributeType: 'S' },
         { AttributeName: 'SK', AttributeType: 'S' },
-        { AttributeName: 'categoria', AttributeType: 'S' },
-        { AttributeName: 'precio', AttributeType: 'N' },
+        { AttributeName: 'category', AttributeType: 'S' },
+        { AttributeName: 'price', AttributeType: 'N' },
       ],
       GlobalSecondaryIndexes: [
         {
-          IndexName: 'GSI-Categoria',
+          IndexName: 'GSI-Category',
           KeySchema: [
-            { AttributeName: 'categoria', KeyType: 'HASH' },
-            { AttributeName: 'precio', KeyType: 'RANGE' },
+            { AttributeName: 'category', KeyType: 'HASH' },
+            { AttributeName: 'price', KeyType: 'RANGE' },
           ],
           Projection: { ProjectionType: 'ALL' },
         },
@@ -293,36 +293,36 @@ export function farmaciaTable(): SeedTable {
     },
     generate() {
       const rand = mulberry32(2024)
-      const medicamentos: { nombre: string; categoria: string; precio: number }[] = [
-        { nombre: 'Paracetamol 500mg', categoria: 'analgesico', precio: 25.5 },
-        { nombre: 'Ibuprofeno 400mg', categoria: 'analgesico', precio: 32.0 },
-        { nombre: 'Amoxicilina 500mg', categoria: 'antibiotico', precio: 78.9 },
-        { nombre: 'Omeprazol 20mg', categoria: 'gastrointestinal', precio: 45.0 },
-        { nombre: 'Loratadina 10mg', categoria: 'antialergico', precio: 28.75 },
-        { nombre: 'Metformina 850mg', categoria: 'diabetes', precio: 56.3 },
-        { nombre: 'Losartan 50mg', categoria: 'cardiovascular', precio: 62.4 },
-        { nombre: 'Salbutamol Inhalador', categoria: 'respiratorio', precio: 120.0 },
-        { nombre: 'Vitamina C 1000mg', categoria: 'vitaminas', precio: 39.9 },
-        { nombre: 'Diclofenaco Gel', categoria: 'analgesico', precio: 41.2 },
+      const medicamentos: { name: string; category: string; price: number }[] = [
+        { name: 'Paracetamol 500mg', category: 'analgesico', price: 25.5 },
+        { name: 'Ibuprofeno 400mg', category: 'analgesico', price: 32.0 },
+        { name: 'Amoxicilina 500mg', category: 'antibiotico', price: 78.9 },
+        { name: 'Omeprazol 20mg', category: 'gastrointestinal', price: 45.0 },
+        { name: 'Loratadina 10mg', category: 'antialergico', price: 28.75 },
+        { name: 'Metformina 850mg', category: 'diabetes', price: 56.3 },
+        { name: 'Losartan 50mg', category: 'cardiovascular', price: 62.4 },
+        { name: 'Salbutamol Inhalador', category: 'respiratorio', price: 120.0 },
+        { name: 'Vitamina C 1000mg', category: 'vitaminas', price: 39.9 },
+        { name: 'Diclofenaco Gel', category: 'analgesico', price: 41.2 },
       ]
       const items: Item[] = []
       for (const med of medicamentos) {
-        const numLotes = 2 + Math.floor(rand() * 4)
-        for (let l = 0; l < numLotes; l++) {
-          const fecha = new Date(Date.UTC(2024, 0, 1) + (l * 90 + Math.floor(rand() * 30)) * 86_400_000)
+        const batchCount = 2 + Math.floor(rand() * 4)
+        for (let l = 0; l < batchCount; l++) {
+          const expiry = new Date(Date.UTC(2024, 0, 1) + (l * 90 + Math.floor(rand() * 30)) * 86_400_000)
             .toISOString()
             .slice(0, 10)
-          const lote = `L${String(l + 1).padStart(3, '0')}`
+          const batch = `L${String(l + 1).padStart(3, '0')}`
           items.push({
-            PK: { S: `MED#${med.nombre}` },
-            SK: { S: `LOTE#${lote}#${fecha}` },
-            categoria: { S: med.categoria },
-            precio: { N: String(med.precio) },
-            nombre: { S: med.nombre },
-            lote: { S: lote },
-            cantidad: { N: String(50 + Math.floor(rand() * 450)) },
-            caducidad: { S: fecha },
-            receta: { BOOL: med.categoria === 'antibiotico' || med.categoria === 'cardiovascular' },
+            PK: { S: `MED#${med.name}` },
+            SK: { S: `LOTE#${batch}#${expiry}` },
+            category: { S: med.category },
+            price: { N: String(med.price) },
+            name: { S: med.name },
+            batch: { S: batch },
+            stock: { N: String(50 + Math.floor(rand() * 450)) },
+            expiry: { S: expiry },
+            prescription: { BOOL: med.category === 'antibiotico' || med.category === 'cardiovascular' },
           })
         }
       }

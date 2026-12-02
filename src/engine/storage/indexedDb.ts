@@ -16,7 +16,7 @@ interface DynamoDB extends DBSchema {
 
 const DB_NAME = 'dynamodb-mastery'
 const DB_VERSION = 1
-const SEED_FLAG = 'seeded-v3'
+const SEED_FLAG = 'seeded-v4'
 
 let dbPromise: Promise<IDBPDatabase<DynamoDB>> | null = null
 
