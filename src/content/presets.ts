@@ -1,14 +1,19 @@
 import type { SimulatorPreset } from './types'
 
-const clientSetup = `const TABLE = TABLE_NAME;
-const client = DynamoDBDocumentClient.from();`
+function clientSetup(commands: string[]): string {
+  return `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, ${commands.join(', ')} } from '@aws-sdk/lib-dynamodb';
+
+const TABLE = TABLE_NAME;
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: AWS_REGION }));`
+}
 
 export const presets: SimulatorPreset[] = [
   {
     id: 'scan-all',
     label: 'Scan all (costoso)',
     env: { TABLE_NAME: 'iPhone-Store', AWS_REGION: 'us-east-1' },
-    code: `${clientSetup}
+    code: `${clientSetup(['ScanCommand'])}
 
 const command = new ScanCommand({
   TableName: TABLE,
@@ -28,7 +33,7 @@ return Items?.slice(0, 3);`,
     id: 'query-by-pk',
     label: 'Query por Partition Key',
     env: { TABLE_NAME: 'iPhone-Store', AWS_REGION: 'us-east-1' },
-    code: `${clientSetup}
+    code: `${clientSetup(['QueryCommand'])}
 
 const command = new QueryCommand({
   TableName: TABLE,
@@ -48,7 +53,7 @@ return Items;`,
     id: 'put-item-basic',
     label: 'PutItem básico',
     env: { TABLE_NAME: 'Users', AWS_REGION: 'us-east-1' },
-    code: `${clientSetup}
+    code: `${clientSetup(['PutCommand'])}
 
 const command = new PutCommand({
   TableName: TABLE,
@@ -72,7 +77,7 @@ try {
     id: 'gsi-query',
     label: 'Query por GSI',
     env: { TABLE_NAME: 'Products', GSI_NAME: 'GSI-Category', AWS_REGION: 'us-east-1' },
-    code: `${clientSetup}
+    code: `${clientSetup(['QueryCommand'])}
 
 const command = new QueryCommand({
   TableName: TABLE,
@@ -93,7 +98,7 @@ return Items;`,
     id: 'update-counter',
     label: 'Update counter',
     env: { TABLE_NAME: 'Products', AWS_REGION: 'us-east-1' },
-    code: `${clientSetup}
+    code: `${clientSetup(['UpdateCommand'])}
 
 const command = new UpdateCommand({
   TableName: TABLE,
@@ -112,7 +117,7 @@ return Attributes;`,
     id: 'transact-write',
     label: 'TransactWriteItems',
     env: { TABLE_NAME: 'Users', AWS_REGION: 'us-east-1' },
-    code: `${clientSetup}
+    code: `${clientSetup(['TransactWriteCommand'])}
 
 const command = new TransactWriteCommand({
   TransactItems: [

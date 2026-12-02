@@ -13,7 +13,15 @@ import {
 } from '../src/engine/shim/DocumentClient'
 
 function stripTS(code: string): string {
-  return code.replace(/^\s*import\s+[^;\n]+;?\s*$/gm, '')
+  const withoutBlocks = code.replace(/^\s*import\s+[\s\S]*?from\s*['"][^'"]+['"]\s*;?\s*$/gm, '')
+  return withoutBlocks
+    .replace(/^\s*import\s+['"][^'"]+['"]\s*;?\s*$/gm, '')
+    .replace(/^\s*(const|let|var)\s+[\s\S]*?=\s*require\(\s*['"][^'"]+['"]\s*\)\s*;?\s*$/gm, '')
+}
+
+class DynamoDBClient {
+  constructor(_config?: unknown) {}
+  destroy() {}
 }
 
 async function runUserCode(code: string, env: Record<string, string>) {
@@ -25,25 +33,9 @@ async function runUserCode(code: string, env: Record<string, string>) {
   const client = MockDocumentClient.from(store)
   const logs: string[] = []
   const consoleShim = { log: (...a: unknown[]) => logs.push(a.join(' ')), info: () => {}, warn: () => {}, error: (...a: unknown[]) => logs.push(a.join(' ')) }
-  const body = `return (async () => {\n${stripTS(code)}\n})()`
-  const fn = new Function(
-    'DynamoDBDocumentClient',
-    'ScanCommand',
-    'QueryCommand',
-    'GetCommand',
-    'PutCommand',
-    'UpdateCommand',
-    'DeleteCommand',
-    'TransactWriteCommand',
-    'client',
-    'console',
-    'TABLE_NAME',
-    'AWS_REGION',
-    'GSI_NAME',
-    body,
-  )
-  const result = await fn(
-    { from: () => client },
+  const scope: Record<string, unknown> = {
+    DynamoDBClient,
+    DynamoDBDocumentClient: { from: (_client?: unknown) => client },
     ScanCommand,
     QueryCommand,
     GetCommand,
@@ -52,13 +44,43 @@ async function runUserCode(code: string, env: Record<string, string>) {
     DeleteCommand,
     TransactWriteCommand,
     client,
-    consoleShim,
-    env.TABLE_NAME,
-    env.AWS_REGION,
-    env.GSI_NAME,
-  )
+    console: consoleShim,
+    TABLE_NAME: env.TABLE_NAME,
+    AWS_REGION: env.AWS_REGION,
+    GSI_NAME: env.GSI_NAME,
+  }
+  const body = `return (async () => {\n${stripTS(code)}\n})()`
+  const argNames = Object.keys(scope)
+  const fn = new Function(...argNames, body)
+  const result = await fn(...argNames.map((n) => scope[n]))
   return { result, logs }
 }
+
+test('worker flow: production imports (multiline) are stripped and code runs', async () => {
+  const code = `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import {
+  DynamoDBDocumentClient,
+  GetCommand,
+} from '@aws-sdk/lib-dynamodb';
+
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: AWS_REGION }));
+
+const { Item } = await client.send(new GetCommand({
+  TableName: 'Users',
+  Key: { email: 'john@example.com' }
+}));
+
+if (!Item) {
+  console.log('Usuario no encontrado');
+} else {
+  console.log('Encontrado:', Item.name);
+}
+
+return Item;`
+  const { result, logs } = await runUserCode(code, { TABLE_NAME: 'Users', AWS_REGION: 'us-east-1', GSI_NAME: 'GSI-Category' })
+  expect((result as Record<string, unknown>).email).toBe('john@example.com')
+  expect(logs.join(' ')).toContain('Encontrado:')
+})
 
 test('worker flow: scan-all preset runs and logs', async () => {
   const code = `const client = DynamoDBDocumentClient.from();

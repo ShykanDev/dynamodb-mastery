@@ -30,7 +30,10 @@ function serializeLog(value: unknown): string {
 }
 
 function stripTS(code: string): string {
-  return code.replace(/^\s*import\s+[^;\n]+;?\s*$/gm, '')
+  const withoutBlocks = code.replace(/^\s*import\s+[\s\S]*?from\s*['"][^'"]+['"]\s*;?\s*$/gm, '')
+  return withoutBlocks
+    .replace(/^\s*import\s+['"][^'"]+['"]\s*;?\s*$/gm, '')
+    .replace(/^\s*(const|let|var)\s+[\s\S]*?=\s*require\(\s*['"][^'"]+['"]\s*\)\s*;?\s*$/gm, '')
 }
 
 async function run(payload: RunRequest): Promise<RunResponse> {
@@ -57,8 +60,14 @@ async function run(payload: RunRequest): Promise<RunResponse> {
     error: (...args: unknown[]) => pushLog('error', args.map(serializeLog).join(' ')),
   }
 
-  const scope = {
-    DynamoDBDocumentClient: { from: () => client },
+  class DynamoDBClient {
+    constructor(_config?: unknown) {}
+    destroy() {}
+  }
+
+  const scope: Record<string, unknown> = {
+    DynamoDBClient,
+    DynamoDBDocumentClient: { from: (_client?: unknown) => client },
     ScanCommand,
     QueryCommand,
     GetCommand,
@@ -80,38 +89,10 @@ async function run(payload: RunRequest): Promise<RunResponse> {
     })()
   `
 
+  const argNames = Object.keys(scope)
   try {
-    const fn = new Function(
-      'DynamoDBDocumentClient',
-      'ScanCommand',
-      'QueryCommand',
-      'GetCommand',
-      'PutCommand',
-      'UpdateCommand',
-      'DeleteCommand',
-      'TransactWriteCommand',
-      'client',
-      'console',
-      'TABLE_NAME',
-      'AWS_REGION',
-      'GSI_NAME',
-      body,
-    )
-    const result = await fn(
-      scope.DynamoDBDocumentClient,
-      scope.ScanCommand,
-      scope.QueryCommand,
-      scope.GetCommand,
-      scope.PutCommand,
-      scope.UpdateCommand,
-      scope.DeleteCommand,
-      scope.TransactWriteCommand,
-      scope.client,
-      scope.console,
-      scope.TABLE_NAME,
-      scope.AWS_REGION,
-      scope.GSI_NAME,
-    )
+    const fn = new Function(...argNames, body)
+    const result = await fn(...argNames.map((n) => scope[n]))
 
     const lastMeta = meta[meta.length - 1]
     const consumed = meta.reduce(

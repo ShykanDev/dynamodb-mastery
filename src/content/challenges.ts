@@ -8,13 +8,19 @@ export const challenges: Challenge[] = [
     prompt:
       'Tienes una tabla Users con PK = email. Escribe código para obtener el usuario con email "john@example.com". Bonus: maneja el caso de que el usuario no exista.',
     hint: 'Usa GetCommand con Key: { email: "john@example.com" }. Revisa si Item es undefined.',
-    starterCode: `const client = DynamoDBDocumentClient.from();
+    starterCode: `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, GetCommand } from '@aws-sdk/lib-dynamodb';
+
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 // Obtén el usuario con email john@example.com
 // Bonus: maneja el caso de que no exista
 
 `,
-    solutionCode: `const client = DynamoDBDocumentClient.from();
+    solutionCode: `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, GetCommand } from '@aws-sdk/lib-dynamodb';
+
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 const { Item } = await client.send(new GetCommand({
   TableName: 'Users',
@@ -44,13 +50,19 @@ return Item;`,
     prompt:
       'Tienes una tabla Orders con PK: orderId, SK: #STATUS#date. Usa Query para obtener todos los pedidos STATUS=pending ordenados por fecha. Hint: usa KeyConditionExpression con BETWEEN sobre la SK.',
     hint: 'KeyConditionExpression: "PK = :id AND SK BETWEEN :start AND :end" con valores "STATUS#pending#2024-01-01" y "STATUS#pending#2024-12-31".',
-    starterCode: `const client = DynamoDBDocumentClient.from();
+    starterCode: `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
+
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 // Query de pedidos pending de un orderId
 // PK = ORDER#000001, SK = STATUS#pending#<fecha>
 
 `,
-    solutionCode: `const client = DynamoDBDocumentClient.from();
+    solutionCode: `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
+
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 const res = await client.send(new QueryCommand({
   TableName: 'Orders',
@@ -81,13 +93,19 @@ return res.Items;`,
     prompt:
       'Tienes una tabla Products con GSI GSI-Category sobre el campo category. Escribe un Query que obtenga 10 productos de categoría "phones" ordenados por price DESC. Restricción: NO uses Scan en ningún momento.',
     hint: 'QueryCommand con IndexName: "GSI-Category", KeyConditionExpression: "category = :c", ScanIndexForward: false, Limit: 10.',
-    starterCode: `const client = DynamoDBDocumentClient.from();
+    starterCode: `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
+
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 // Query sobre GSI-Category: 10 phones, price DESC
 // NO uses Scan
 
 `,
-    solutionCode: `const client = DynamoDBDocumentClient.from();
+    solutionCode: `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
+
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 const res = await client.send(new QueryCommand({
   TableName: 'Products',
@@ -123,14 +141,20 @@ db.collection('posts').where('author', '==', 'alice').where('status', '==', 'pub
 
 En DynamoDB no puedes filtrar por dos campos arbitrarios eficientemente. Necesitas modelar: usa una PK compuesta tipo "AUTHOR#alice#STATUS#published" y SK = "POST#<date>", consulta por PK y ordena DESC con Limit 20.`,
     hint: 'PK = "AUTHOR#alice#STATUS#published" (combina ambos campos), SK = "POST#<iso date>". Query por PK con ScanIndexForward: false y Limit: 20.',
-    starterCode: `const client = DynamoDBDocumentClient.from();
+    starterCode: `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
+
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 // Migra el query de Firestore a DynamoDB
 // Modelo: PK = AUTHOR#alice#STATUS#published, SK = POST#<fecha>
 // Obtén 20 posts ordenados por fecha DESC
 
 `,
-    solutionCode: `const client = DynamoDBDocumentClient.from();
+    solutionCode: `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
+
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 const res = await client.send(new QueryCommand({
   TableName: 'Posts',

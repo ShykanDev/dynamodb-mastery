@@ -5,7 +5,7 @@ const props = defineProps<{ data: unknown; label?: string }>()
 
 const formatted = computed(() => {
   try {
-    return JSON.stringify(
+    const json = JSON.stringify(
       props.data,
       (_k, v) => {
         if (v instanceof Set) return [...v]
@@ -14,6 +14,7 @@ const formatted = computed(() => {
       },
       2,
     )
+    return json === undefined ? String(props.data) : json
   } catch {
     return String(props.data)
   }

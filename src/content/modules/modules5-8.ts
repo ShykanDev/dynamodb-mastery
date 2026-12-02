@@ -65,7 +65,10 @@ await client.send(new CreateTableCommand({
     id: 'm5-preset',
     label: 'LSI: misma PK, distinto orden',
     env: { TABLE_NAME: 'iPhone-Store', AWS_REGION: 'us-east-1' },
-    code: `const client = DynamoDBDocumentClient.from();
+    code: `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
+
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 const res = await client.send(new QueryCommand({
   TableName: TABLE_NAME,
@@ -198,7 +201,10 @@ await client.send(new TransactWriteCommand({
     id: 'm6-preset',
     label: 'Concurrencia optimista + Transacción',
     env: { TABLE_NAME: 'Products', AWS_REGION: 'us-east-1' },
-    code: `const client = DynamoDBDocumentClient.from();
+    code: `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, GetCommand, UpdateCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb';
+
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const key = { productId: 'PROD-00001' };
 
 const current = await client.send(new GetCommand({ TableName: TABLE_NAME, Key: key }));
@@ -341,7 +347,10 @@ console.log('Total:', all.length)`,
     id: 'm7-preset',
     label: 'Paginación completa',
     env: { TABLE_NAME: 'Orders', AWS_REGION: 'us-east-1' },
-    code: `const client = DynamoDBDocumentClient.from();
+    code: `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, ScanCommand } from '@aws-sdk/lib-dynamodb';
+
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 let lastKey;
 let pages = 0;
@@ -485,7 +494,10 @@ StreamSpecification: {
     id: 'm8-preset',
     label: 'TTL y contadores',
     env: { TABLE_NAME: 'Users', AWS_REGION: 'us-east-1' },
-    code: `const client = DynamoDBDocumentClient.from();
+    code: `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, PutCommand, GetCommand } from '@aws-sdk/lib-dynamodb';
+
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const email = 'ttl.demo@example.com';
 
 const ttl = Math.floor(Date.now() / 1000) + 3600;

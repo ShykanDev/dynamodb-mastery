@@ -56,7 +56,10 @@ await client.send(new PutCommand({
     id: 'm1-preset',
     label: 'Explorar PK/SK',
     env: { TABLE_NAME: 'iPhone-Store', AWS_REGION: 'us-east-1' },
-    code: `const client = DynamoDBDocumentClient.from();
+    code: `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
+
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 const command = new QueryCommand({
   TableName: TABLE_NAME,
@@ -193,7 +196,10 @@ await client.send(new DeleteCommand({ TableName: 'Users', Key: { email: 'a@b.com
     id: 'm2-preset',
     label: 'Ciclo CRUD',
     env: { TABLE_NAME: 'Users', AWS_REGION: 'us-east-1' },
-    code: `const client = DynamoDBDocumentClient.from();
+    code: `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, PutCommand, GetCommand, UpdateCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
+
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const key = { email: 'crud.demo@example.com' };
 
 await client.send(new PutCommand({
@@ -336,7 +342,10 @@ await client.send(new QueryCommand({
     id: 'm3-preset',
     label: 'Scan vs Query — compara costo',
     env: { TABLE_NAME: 'Orders', AWS_REGION: 'us-east-1' },
-    code: `const client = DynamoDBDocumentClient.from();
+    code: `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, ScanCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
+
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 const scanRes = await client.send(new ScanCommand({
   TableName: TABLE_NAME,
@@ -486,7 +495,10 @@ await client.send(new QueryCommand({
     id: 'm4-preset',
     label: 'Query por GSI-Category',
     env: { TABLE_NAME: 'Products', GSI_NAME: 'GSI-Category', AWS_REGION: 'us-east-1' },
-    code: `const client = DynamoDBDocumentClient.from();
+    code: `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
+
+const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 const res = await client.send(new QueryCommand({
   TableName: TABLE_NAME,
