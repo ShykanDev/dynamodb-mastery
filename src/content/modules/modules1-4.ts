@@ -324,6 +324,65 @@ export const module3: LearningModule = {
     },
   ],
   diagram: 'scan-query',
+  schema: {
+    title: 'Base de datos: Farmacia',
+    description:
+      'Este simulador trabaja sobre la tabla Farmacia. PK agrupa los lotes de cada medicamento y SK ordena los lotes por número y fecha de caducidad. Usa esta estructura para idear tus propios retos de Scan vs Query.',
+    json: `{
+  "TableName": "Farmacia",
+  "BillingMode": "PAY_PER_REQUEST",
+  "KeySchema": [
+    { "AttributeName": "PK", "KeyType": "HASH" },
+    { "AttributeName": "SK", "KeyType": "RANGE" }
+  ],
+  "ItemCount": 38,
+  "GlobalSecondaryIndexes": [
+    {
+      "IndexName": "GSI-Categoria",
+      "KeySchema": [
+        { "AttributeName": "categoria", "KeyType": "HASH" },
+        { "AttributeName": "precio", "KeyType": "RANGE" }
+      ],
+      "Projection": { "ProjectionType": "ALL" }
+    }
+  ],
+  "sampleItems": [
+    {
+      "PK": "MED#Paracetamol 500mg",
+      "SK": "LOTE#L001#2024-01-15",
+      "categoria": "analgesico",
+      "precio": 25.5,
+      "nombre": "Paracetamol 500mg",
+      "lote": "L001",
+      "cantidad": 320,
+      "caducidad": "2024-01-15",
+      "receta": false
+    },
+    {
+      "PK": "MED#Paracetamol 500mg",
+      "SK": "LOTE#L002#2024-04-20",
+      "categoria": "analgesico",
+      "precio": 25.5,
+      "nombre": "Paracetamol 500mg",
+      "lote": "L002",
+      "cantidad": 180,
+      "caducidad": "2024-04-20",
+      "receta": false
+    },
+    {
+      "PK": "MED#Amoxicilina 500mg",
+      "SK": "LOTE#L001#2024-02-10",
+      "categoria": "antibiotico",
+      "precio": 78.9,
+      "nombre": "Amoxicilina 500mg",
+      "lote": "L001",
+      "cantidad": 95,
+      "caducidad": "2024-02-10",
+      "receta": true
+    }
+  ]
+}`,
+  },
   codeSnippet: `// MAL: Scan con filtro (cobra todo)
 await client.send(new ScanCommand({
   TableName: 'Orders',
@@ -340,8 +399,8 @@ await client.send(new QueryCommand({
 }))`,
   preset: {
     id: 'm3-preset',
-    label: 'Scan vs Query — compara costo',
-    env: { TABLE_NAME: 'Orders', AWS_REGION: 'us-east-1' },
+    label: 'Farmacia: Scan vs Query',
+    env: { TABLE_NAME: 'Farmacia', AWS_REGION: 'us-east-1' },
     code: `import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, ScanCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 
@@ -349,10 +408,10 @@ const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 const scanRes = await client.send(new ScanCommand({
   TableName: TABLE_NAME,
-  Limit: 500,
-  FilterExpression: '#s = :s',
-  ExpressionAttributeNames: { '#s': 'status' },
-  ExpressionAttributeValues: { ':s': 'pending' },
+  Limit: 100,
+  FilterExpression: '#c = :c',
+  ExpressionAttributeNames: { '#c': 'categoria' },
+  ExpressionAttributeValues: { ':c': 'analgesico' },
   ReturnConsumedCapacity: 'TOTAL'
 }));
 console.log('SCAN -> leídos:', scanRes.ScannedCount, 'devueltos:', scanRes.Count);
@@ -361,7 +420,7 @@ console.log('SCAN RCU:', scanRes.ConsumedCapacity?.CapacityUnits);
 const queryRes = await client.send(new QueryCommand({
   TableName: TABLE_NAME,
   KeyConditionExpression: 'PK = :pk',
-  ExpressionAttributeValues: { ':pk': 'ORDER#000001' },
+  ExpressionAttributeValues: { ':pk': 'MED#Paracetamol 500mg' },
   ReturnConsumedCapacity: 'TOTAL'
 }));
 console.log('QUERY -> leídos:', queryRes.ScannedCount, 'devueltos:', queryRes.Count);

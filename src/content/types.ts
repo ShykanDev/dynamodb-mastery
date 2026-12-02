@@ -49,6 +49,7 @@ export interface LearningModule {
   diagram: 'pk-sk' | 'gsi' | 'lsi' | 'scan-query' | 'crud' | 'transact' | 'pagination' | 'advanced'
   codeSnippet: string
   preset: SimulatorPreset
+  schema?: { title: string; description: string; json: string }
   pitfalls: Pitfall[]
   firestoreNotes: FirestoreNote[]
   quiz: QuizQuestion[]

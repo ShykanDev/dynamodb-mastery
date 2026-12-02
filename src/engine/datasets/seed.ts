@@ -264,6 +264,73 @@ export function postsTable(): SeedTable {
   }
 }
 
+export function farmaciaTable(): SeedTable {
+  return {
+    def: {
+      TableName: 'Farmacia',
+      BillingMode: 'PAY_PER_REQUEST',
+      KeySchema: [
+        { AttributeName: 'PK', KeyType: 'HASH' },
+        { AttributeName: 'SK', KeyType: 'RANGE' },
+      ],
+      AttributeDefinitions: [
+        { AttributeName: 'PK', AttributeType: 'S' },
+        { AttributeName: 'SK', AttributeType: 'S' },
+        { AttributeName: 'categoria', AttributeType: 'S' },
+        { AttributeName: 'precio', AttributeType: 'N' },
+      ],
+      GlobalSecondaryIndexes: [
+        {
+          IndexName: 'GSI-Categoria',
+          KeySchema: [
+            { AttributeName: 'categoria', KeyType: 'HASH' },
+            { AttributeName: 'precio', KeyType: 'RANGE' },
+          ],
+          Projection: { ProjectionType: 'ALL' },
+        },
+      ],
+      TableStatus: 'ACTIVE',
+    },
+    generate() {
+      const rand = mulberry32(2024)
+      const medicamentos: { nombre: string; categoria: string; precio: number }[] = [
+        { nombre: 'Paracetamol 500mg', categoria: 'analgesico', precio: 25.5 },
+        { nombre: 'Ibuprofeno 400mg', categoria: 'analgesico', precio: 32.0 },
+        { nombre: 'Amoxicilina 500mg', categoria: 'antibiotico', precio: 78.9 },
+        { nombre: 'Omeprazol 20mg', categoria: 'gastrointestinal', precio: 45.0 },
+        { nombre: 'Loratadina 10mg', categoria: 'antialergico', precio: 28.75 },
+        { nombre: 'Metformina 850mg', categoria: 'diabetes', precio: 56.3 },
+        { nombre: 'Losartan 50mg', categoria: 'cardiovascular', precio: 62.4 },
+        { nombre: 'Salbutamol Inhalador', categoria: 'respiratorio', precio: 120.0 },
+        { nombre: 'Vitamina C 1000mg', categoria: 'vitaminas', precio: 39.9 },
+        { nombre: 'Diclofenaco Gel', categoria: 'analgesico', precio: 41.2 },
+      ]
+      const items: Item[] = []
+      for (const med of medicamentos) {
+        const numLotes = 2 + Math.floor(rand() * 4)
+        for (let l = 0; l < numLotes; l++) {
+          const fecha = new Date(Date.UTC(2024, 0, 1) + (l * 90 + Math.floor(rand() * 30)) * 86_400_000)
+            .toISOString()
+            .slice(0, 10)
+          const lote = `L${String(l + 1).padStart(3, '0')}`
+          items.push({
+            PK: { S: `MED#${med.nombre}` },
+            SK: { S: `LOTE#${lote}#${fecha}` },
+            categoria: { S: med.categoria },
+            precio: { N: String(med.precio) },
+            nombre: { S: med.nombre },
+            lote: { S: lote },
+            cantidad: { N: String(50 + Math.floor(rand() * 450)) },
+            caducidad: { S: fecha },
+            receta: { BOOL: med.categoria === 'antibiotico' || med.categoria === 'cardiovascular' },
+          })
+        }
+      }
+      return items
+    },
+  }
+}
+
 export function allSeedTables(): SeedTable[] {
-  return [iphoneStoreTable(), usersTable(), ordersTable(), productsTable(), postsTable()]
+  return [iphoneStoreTable(), usersTable(), ordersTable(), productsTable(), postsTable(), farmaciaTable()]
 }

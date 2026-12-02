@@ -10,6 +10,7 @@ import BaseCard from '@/components/ui/BaseCard.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ConceptDiagram from '@/components/common/ConceptDiagram.vue'
 import QuizBlock from '@/components/common/QuizBlock.vue'
+import JsonViewer from '@/components/common/JsonViewer.vue'
 import SimulatorPanel from '@/components/simulator/SimulatorPanel.vue'
 import ProgressBar from '@/components/ui/ProgressBar.vue'
 
@@ -95,6 +96,12 @@ async function copyCode() {
         </BaseButton>
       </div>
       <pre class="overflow-auto rounded-xl border border-[var(--color-border)] bg-[#0d1117] p-4 font-mono text-[13px] text-[#d6deeb]"><code>{{ moduleData.codeSnippet }}</code></pre>
+    </div>
+
+    <div v-if="moduleData.schema">
+      <h2 class="mb-3 font-semibold">{{ moduleData.schema.title }}</h2>
+      <p class="mb-3 text-sm text-[var(--color-text-muted)]">{{ moduleData.schema.description }}</p>
+      <JsonViewer :data="JSON.parse(moduleData.schema.json)" label="Estructura y datos de la tabla" />
     </div>
 
     <div>

@@ -19,6 +19,40 @@ test('seeded datasets load with realistic volume', () => {
   expect(store.getTable('Orders').items.length).toBe(10003)
   expect(store.getTable('Products').items.length).toBe(1000)
   expect(store.getTable('Posts').items.length).toBe(96)
+  expect(store.getTable('Farmacia').items.length).toBe(38)
+})
+
+test('farmacia: query batches of a medicine ordered by SK', async () => {
+  const store = seededStore()
+  const client = MockDocumentClient.from(store)
+  const res = await client.send(
+    new QueryCommand({
+      TableName: 'Farmacia',
+      KeyConditionExpression: 'PK = :pk',
+      ExpressionAttributeValues: { ':pk': 'MED#Paracetamol 500mg' },
+    }),
+  )
+  const items = res.Items as Record<string, unknown>[]
+  expect(items.length).toBeGreaterThanOrEqual(2)
+  expect(items.every((i) => i.nombre === 'Paracetamol 500mg')).toBe(true)
+  const sks = items.map((i) => String(i.SK))
+  expect(sks.every((s) => s.startsWith('LOTE#'))).toBe(true)
+})
+
+test('farmacia: GSI by categoria works', async () => {
+  const store = seededStore()
+  const client = MockDocumentClient.from(store)
+  const res = await client.send(
+    new QueryCommand({
+      TableName: 'Farmacia',
+      IndexName: 'GSI-Categoria',
+      KeyConditionExpression: 'categoria = :c',
+      ExpressionAttributeValues: { ':c': 'analgesico' },
+    }),
+  )
+  const items = res.Items as Record<string, unknown>[]
+  expect(items.length).toBeGreaterThan(0)
+  expect(items.every((i) => i.categoria === 'analgesico')).toBe(true)
 })
 
 test('shim end-to-end: query seeded iPhone-Store', async () => {
