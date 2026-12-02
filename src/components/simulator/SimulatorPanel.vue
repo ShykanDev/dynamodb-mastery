@@ -83,21 +83,21 @@ const result = computed(() => sim.lastResult)
       </label>
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-2">
-      <div>
+    <div class="flex flex-col gap-4">
+      <div class="min-w-0">
         <div class="mb-2 flex items-center justify-between">
           <span class="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-subtle)]">Código (JS)</span>
-          <BaseButton size="sm" variant="ghost" @click="localCode = ''"><RotateCcw class="h-3.5 w-3.5" /> Limpiar</BaseButton>
+          <div class="flex items-center gap-2">
+            <BaseButton :disabled="sim.running" size="sm" @click="run">
+              <Play class="h-3.5 w-3.5" /> {{ sim.running ? 'Ejecutando…' : 'Run (Mock)' }}
+            </BaseButton>
+            <BaseButton size="sm" variant="ghost" @click="localCode = ''"><RotateCcw class="h-3.5 w-3.5" /> Limpiar</BaseButton>
+          </div>
         </div>
-        <MonacoEditor v-model="localCode" height="440px" />
-        <div class="mt-3 flex gap-2">
-          <BaseButton :disabled="sim.running" @click="run">
-            <Play class="h-4 w-4" /> {{ sim.running ? 'Ejecutando…' : 'Run (Mock)' }}
-          </BaseButton>
-        </div>
+        <MonacoEditor v-model="localCode" height="380px" />
       </div>
 
-      <div>
+      <div class="min-w-0">
         <div class="mb-2 flex gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-1">
           <button
             v-for="tab in ['response', 'request', 'logs'] as const"
@@ -110,7 +110,7 @@ const result = computed(() => sim.lastResult)
           </button>
         </div>
 
-        <div v-if="!result" class="flex h-[440px] items-center justify-center rounded-xl border border-dashed border-[var(--color-border)] text-sm text-[var(--color-text-subtle)]">
+        <div v-if="!result" class="flex h-[200px] items-center justify-center rounded-xl border border-dashed border-[var(--color-border)] text-sm text-[var(--color-text-subtle)]">
           Ejecuta el código para ver el resultado
         </div>
 
@@ -148,7 +148,7 @@ const result = computed(() => sim.lastResult)
             <JsonViewer :data="result.request ?? {}" label="Request enviado" />
           </div>
 
-          <div v-else class="max-h-[440px] space-y-1.5 overflow-auto rounded-xl border border-[var(--color-border)] bg-[#0d1117] p-3 font-mono text-[12px]">
+          <div v-else class="max-h-[320px] space-y-1.5 overflow-auto rounded-xl border border-[var(--color-border)] bg-[#0d1117] p-3 font-mono text-[12px]">
             <div v-for="(log, i) in result.logs" :key="i" class="flex items-start gap-2">
               <component :is="logIcon[log.level]" :class="cn('mt-0.5 h-3.5 w-3.5 shrink-0', logColor[log.level])" />
               <span :class="cn('whitespace-pre-wrap break-words', logColor[log.level])">{{ log.message }}</span>

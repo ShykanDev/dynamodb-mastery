@@ -52,7 +52,7 @@ async function copyCode() {
 </script>
 
 <template>
-  <div v-if="moduleData" class="mx-auto max-w-4xl space-y-6">
+  <div v-if="moduleData" class="mx-auto max-w-5xl space-y-6">
     <BaseButton variant="ghost" size="sm" @click="router.push('/')"><ArrowLeft class="h-4 w-4" /> Dashboard</BaseButton>
 
     <div>

@@ -44,7 +44,7 @@ function onResult(result: unknown) {
 </script>
 
 <template>
-  <div v-if="challenge" class="mx-auto max-w-4xl space-y-6">
+  <div v-if="challenge" class="mx-auto max-w-5xl space-y-6">
     <BaseButton variant="ghost" size="sm" @click="router.push('/')"><ArrowLeft class="h-4 w-4" /> Dashboard</BaseButton>
 
     <div>

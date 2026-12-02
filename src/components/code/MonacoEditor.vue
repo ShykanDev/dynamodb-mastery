@@ -94,5 +94,5 @@ onBeforeUnmount(() => editor?.dispose())
 </script>
 
 <template>
-  <div ref="container" class="overflow-hidden rounded-xl border border-[var(--color-border)]" :style="{ height }" />
+  <div ref="container" class="w-full overflow-hidden rounded-xl border border-[var(--color-border)]" :style="{ height }" />
 </template>
