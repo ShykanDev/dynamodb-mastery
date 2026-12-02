@@ -139,17 +139,45 @@ class SetOperandParser {
   }
 }
 
+function splitClauses(expression: string): { verb: string; body: string }[] {
+  const VERBS = ['SET', 'REMOVE', 'ADD', 'DELETE']
+  const segments: { verb: string; start: number }[] = []
+  let depth = 0
+  let i = 0
+  while (i < expression.length) {
+    const ch = expression[i]
+    if (ch === '(') depth++
+    else if (ch === ')') depth--
+    if (depth === 0 && (i === 0 || /\s/.test(expression[i - 1]))) {
+      for (const v of VERBS) {
+        if (expression.slice(i, i + v.length).toUpperCase() === v && !/[A-Za-z0-9_]/.test(expression[i + v.length] ?? '')) {
+          if (segments.length > 0 && segments[segments.length - 1].start === i) break
+          segments.push({ verb: v, start: i })
+          i += v.length
+          break
+        }
+      }
+    }
+    i++
+  }
+  if (segments.length === 0 || segments[0].start !== expression.search(/\S/)) {
+    throw new ValidationException(`Invalid UpdateExpression: Syntax error; token: "${expression.trim().split(/\s/)[0]}"`)
+  }
+  return segments.map((seg, idx) => ({
+    verb: seg.verb,
+    body: expression.slice(seg.start + seg.verb.length, idx + 1 < segments.length ? segments[idx + 1].start : undefined).trim(),
+  }))
+}
+
 export function parseUpdateExpression(expression: string, ctx: UpdateContext): ParsedUpdate {
   const result: ParsedUpdate = { sets: [], removes: [], adds: [], deletes: [] }
-  const clauses = splitTopLevel(expression)
+  const clauses = splitClauses(expression)
   const seen = new Set<string>()
   for (const clause of clauses) {
-    const match = clause.match(/^(SET|REMOVE|ADD|DELETE)\b/i)
-    if (!match) throw new ValidationException(`Invalid UpdateExpression: Syntax error; token: "${clause.split(/\s/)[0]}"`)
-    const verb = match[1].toUpperCase()
+    const verb = clause.verb
     if (seen.has(verb)) throw new ValidationException(`Invalid UpdateExpression: The "${verb}" section can only be used once in an update expression;`)
     seen.add(verb)
-    const body = clause.slice(match[0].length).trim()
+    const body = clause.body
     const actions = splitTopLevel(body)
     for (const action of actions) {
       if (verb === 'SET') {

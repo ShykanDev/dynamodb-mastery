@@ -199,6 +199,41 @@ describe('update', () => {
   })
 })
 
+describe('update expression multi-clause', () => {
+  test('SET + ADD in one expression', () => {
+    const store = buildStore()
+    putItem(store, { TableName: 'Test', Item: { PK: 'U#1', SK: 'A', name: 'Demo', loginCount: 5 } })
+    updateItem(store, {
+      TableName: 'Test',
+      Key: { PK: { S: 'U#1' }, SK: { S: 'A' } },
+      UpdateExpression: 'SET #n = :n ADD loginCount :one',
+      ExpressionAttributeNames: { '#n': 'name' },
+      ExpressionAttributeValues: { ':n': { S: 'Demo Updated' }, ':one': { N: '1' } },
+      ReturnValues: 'ALL_NEW',
+    })
+    const got = getItem(store, { TableName: 'Test', Key: { PK: { S: 'U#1' }, SK: { S: 'A' } } })
+    expect((got.response.Item as Record<string, unknown>).name).toBe('Demo Updated')
+    expect((got.response.Item as Record<string, unknown>).loginCount).toBe(6)
+  })
+
+  test('SET + REMOVE + DELETE clauses', () => {
+    const store = buildStore()
+    putItem(store, { TableName: 'Test', Item: { PK: 'U#1', SK: 'A', old: 'x', tags: new Set(['a', 'b']) } })
+    updateItem(store, {
+      TableName: 'Test',
+      Key: { PK: { S: 'U#1' }, SK: { S: 'A' } },
+      UpdateExpression: 'SET #n = :n REMOVE #o DELETE #t :del',
+      ExpressionAttributeNames: { '#n': 'name', '#o': 'old', '#t': 'tags' },
+      ExpressionAttributeValues: { ':n': { S: 'N' }, ':del': { SS: ['a'] } },
+      ReturnValues: 'ALL_NEW',
+    })
+    const item = getItem(store, { TableName: 'Test', Key: { PK: { S: 'U#1' }, SK: { S: 'A' } } }).response.Item as Record<string, unknown>
+    expect(item.name).toBe('N')
+    expect(item.old).toBeUndefined()
+    expect([...(item.tags as Set<string>)]).toEqual(['b'])
+  })
+})
+
 describe('item size limit', () => {
   test('item over 400KB throws ValidationException', () => {
     const store = buildStore()
