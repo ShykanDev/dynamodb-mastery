@@ -2,41 +2,50 @@
 import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import loader from '@monaco-editor/loader'
 import type * as Monaco from 'monaco-editor'
-import { useThemeStore } from '@/stores/theme'
 
 const props = withDefaults(defineProps<{ modelValue: string; language?: string; height?: string }>(), {
   language: 'javascript',
   height: '320px',
 })
-const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+const emit = defineEmits<{ 'update:modelValue': [value: string]; status: [value: { line: number; column: number; selection: number }] }>()
 
 const container = ref<HTMLElement | null>(null)
-const themeStore = useThemeStore()
 let editor: Monaco.editor.IStandaloneCodeEditor | null = null
 let suppress = false
 
-const lightTheme: Monaco.editor.IStandaloneThemeData = {
-  base: 'vs',
-  inherit: true,
-  rules: [
-    { token: 'comment', foreground: '8b95a5', fontStyle: 'italic' },
-    { token: 'keyword', foreground: '2563eb', fontStyle: 'bold' },
-    { token: 'string', foreground: '0f9d58' },
-    { token: 'number', foreground: 'b45309' },
-  ],
-  colors: { 'editor.background': '#ffffff', 'editor.lineHighlightBackground': '#f6f7f9' },
-}
-
-const darkTheme: Monaco.editor.IStandaloneThemeData = {
+const ideTheme: Monaco.editor.IStandaloneThemeData = {
   base: 'vs-dark',
   inherit: true,
   rules: [
-    { token: 'comment', foreground: '6c7585', fontStyle: 'italic' },
-    { token: 'keyword', foreground: '5b8cff', fontStyle: 'bold' },
-    { token: 'string', foreground: '34d399' },
-    { token: 'number', foreground: 'fbbf24' },
+    { token: 'comment', foreground: 'c98b93', fontStyle: 'italic' },
+    { token: 'keyword', foreground: 'ff8fa3', fontStyle: 'bold' },
+    { token: 'string', foreground: 'ffcf9e' },
+    { token: 'number', foreground: 'ffd28a' },
+    { token: 'type', foreground: 'ffc4a3' },
+    { token: 'identifier', foreground: 'f7e9ea' },
+    { token: 'delimiter', foreground: 'd9a3a9' },
+    { token: 'tag', foreground: 'ff8fa3' },
   ],
-  colors: { 'editor.background': '#0d1117', 'editor.lineHighlightBackground': '#111827' },
+  colors: {
+    'editor.background': '#2b0d10',
+    'editor.foreground': '#f7e9ea',
+    'editorLineNumber.foreground': '#8f5a60',
+    'editorLineNumber.activeForeground': '#ffcf9e',
+    'editor.lineHighlightBackground': '#3a1216',
+    'editor.selectionBackground': '#6d1f27',
+    'editor.inactiveSelectionBackground': '#4a161b',
+    'editorCursor.foreground': '#ffcf9e',
+    'editor.selectionHighlightBackground': '#5a1a20',
+    'editorIndentGuide.background1': '#43161b',
+    'editorIndentGuide.activeBackground1': '#6d1f27',
+    'editorWidget.background': '#2b0d10',
+    'editorWidget.border': '#6d1f27',
+    'editorSuggestWidget.background': '#2b0d10',
+    'editorSuggestWidget.selectedBackground': '#4a161b',
+    'scrollbarSlider.background': '#6d1f2755',
+    'scrollbarSlider.hoverBackground': '#8f5a6080',
+    'scrollbarSlider.activeBackground': '#ffcf9e55',
+  },
 }
 
 onMounted(async () => {
@@ -45,30 +54,35 @@ onMounted(async () => {
     noSemanticValidation: true,
     noSyntaxValidation: false,
   })
-  monaco.editor.defineTheme('ddb-light', lightTheme)
-  monaco.editor.defineTheme('ddb-dark', darkTheme)
+  monaco.editor.defineTheme('ddb-ide', ideTheme)
 
   if (!container.value) return
   const instance = monaco.editor.create(container.value, {
     value: props.modelValue,
     language: props.language,
-    theme: themeStore.theme === 'dark' ? 'ddb-dark' : 'ddb-light',
+    theme: 'ddb-ide',
     automaticLayout: true,
     minimap: { enabled: false },
     fontSize: 13,
+    lineHeight: 20,
     fontFamily: "'JetBrains Mono', ui-monospace, monospace",
     scrollBeyondLastLine: false,
-    padding: { top: 12, bottom: 12 },
+    padding: { top: 10, bottom: 10 },
     lineNumbersMinChars: 3,
     renderLineHighlight: 'all',
     tabSize: 2,
-    scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 },
+    cursorBlinking: 'smooth',
+    scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
   })
 
   editor = instance
   instance.onDidChangeModelContent(() => {
     if (suppress) return
     emit('update:modelValue', instance.getValue())
+  })
+  instance.onDidChangeCursorPosition((e: Monaco.editor.ICursorPositionChangedEvent) => {
+    const pos = e.position
+    emit('status', { line: pos.lineNumber, column: pos.column, selection: instance.getModel()?.getValueLength() ?? 0 })
   })
 })
 
@@ -83,16 +97,9 @@ watch(
   },
 )
 
-watch(
-  () => themeStore.theme,
-  (t) => {
-    loader.init().then((monaco) => monaco.editor.setTheme(t === 'dark' ? 'ddb-dark' : 'ddb-light'))
-  },
-)
-
 onBeforeUnmount(() => editor?.dispose())
 </script>
 
 <template>
-  <div ref="container" class="w-full overflow-hidden rounded-xl border border-[var(--color-border)]" :style="{ height }" />
+  <div ref="container" class="h-full w-full overflow-hidden" :style="{ height }" />
 </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Play, RotateCcw, Settings2, ChevronDown, Cloud, CloudOff, CheckCircle2, XCircle, Info, AlertTriangle, Coins, Clock } from 'lucide-vue-next'
-import MonacoEditor from '@/components/code/MonacoEditor.vue'
+import IdeFrame from '@/components/code/IdeFrame.vue'
 import JsonViewer from '@/components/common/JsonViewer.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { useSimulatorStore } from '@/stores/simulator'
@@ -94,7 +94,7 @@ const result = computed(() => sim.lastResult)
             <BaseButton size="sm" variant="ghost" @click="localCode = ''"><RotateCcw class="h-3.5 w-3.5" /> Limpiar</BaseButton>
           </div>
         </div>
-        <MonacoEditor v-model="localCode" height="380px" />
+        <IdeFrame v-model="localCode" height="380px" />
       </div>
 
       <div class="min-w-0">
