@@ -2,6 +2,7 @@ import { test, expect } from 'bun:test'
 import { TableStore } from '../src/engine/storage/TableStore'
 import { allSeedTables } from '../src/engine/datasets/seed'
 import { MockDocumentClient, QueryCommand, ScanCommand, GetCommand, PutCommand } from '../src/engine/shim/DocumentClient'
+import { putItem } from '../src/engine/shim/commands'
 
 function seededStore() {
   const store = new TableStore()
@@ -20,6 +21,33 @@ test('seeded datasets load with realistic volume', () => {
   expect(store.getTable('Products').items.length).toBe(1000)
   expect(store.getTable('Posts').items.length).toBe(96)
   expect(store.getTable('Farmacia').items.length).toBe(38)
+})
+
+test('farmacia: sample JSON items exist exactly as documented', async () => {
+  const store = seededStore()
+  const client = MockDocumentClient.from(store)
+  const res = await client.send(
+    new GetCommand({
+      TableName: 'Farmacia',
+      Key: { PK: 'MED#Paracetamol 500mg', SK: 'LOTE#L001#2024-01-15' },
+    }),
+  )
+  const item = res.Item as Record<string, unknown> | undefined
+  expect(item).toBeDefined()
+  expect(item!.stock).toBe(320)
+  expect(item!.category).toBe('analgesico')
+  expect(item!.batch).toBe('L001')
+})
+
+test('farmacia: attribute_not_exists on documented item fails as expected', async () => {
+  const store = seededStore()
+  expect(() =>
+    putItem(store, {
+      TableName: 'Farmacia',
+      Item: { PK: 'MED#Paracetamol 500mg', SK: 'LOTE#L001#2024-01-15', name: 'dup' },
+      ConditionExpression: 'attribute_not_exists(PK)',
+    }),
+  ).toThrow(/conditional request failed/)
 })
 
 test('farmacia: query batches of a medicine ordered by SK', async () => {

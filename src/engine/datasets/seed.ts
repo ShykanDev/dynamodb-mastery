@@ -264,6 +264,19 @@ export function postsTable(): SeedTable {
   }
 }
 
+function fixedBatch(medName: string, batchIndex: number): { expiry: string; stock: number } | undefined {
+  const overrides: Record<string, Record<number, { expiry: string; stock: number }>> = {
+    'Paracetamol 500mg': {
+      0: { expiry: '2024-01-15', stock: 320 },
+      1: { expiry: '2024-04-20', stock: 180 },
+    },
+    'Amoxicilina 500mg': {
+      0: { expiry: '2024-02-10', stock: 95 },
+    },
+  }
+  return overrides[medName]?.[batchIndex]
+}
+
 export function farmaciaTable(): SeedTable {
   return {
     def: {
@@ -309,10 +322,14 @@ export function farmaciaTable(): SeedTable {
       for (const med of medicamentos) {
         const batchCount = 2 + Math.floor(rand() * 4)
         for (let l = 0; l < batchCount; l++) {
-          const expiry = new Date(Date.UTC(2024, 0, 1) + (l * 90 + Math.floor(rand() * 30)) * 86_400_000)
+          const defaultExpiry = new Date(Date.UTC(2024, 0, 1) + (l * 90 + Math.floor(rand() * 30)) * 86_400_000)
             .toISOString()
             .slice(0, 10)
+          const defaultStock = 50 + Math.floor(rand() * 450)
           const batch = `L${String(l + 1).padStart(3, '0')}`
+          const override = fixedBatch(med.name, l)
+          const expiry = override?.expiry ?? defaultExpiry
+          const stock = override?.stock ?? defaultStock
           items.push({
             PK: { S: `MED#${med.name}` },
             SK: { S: `LOTE#${batch}#${expiry}` },
@@ -320,7 +337,7 @@ export function farmaciaTable(): SeedTable {
             price: { N: String(med.price) },
             name: { S: med.name },
             batch: { S: batch },
-            stock: { N: String(50 + Math.floor(rand() * 450)) },
+            stock: { N: String(stock) },
             expiry: { S: expiry },
             prescription: { BOOL: med.category === 'antibiotico' || med.category === 'cardiovascular' },
           })
